@@ -326,8 +326,7 @@ User message: {user_input}
                 
             except json.JSONDecodeError as e:
                 # If decoding fails, print the raw text and error details for debugging
-                #print("Gemini: [JSON Clean & Decode Failed. Raw Response Below]")
-                #print(response.text)
+                print("Gemini:",response.text)
                 #print(f"Error Details: {e}")
                 continue
 

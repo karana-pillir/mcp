@@ -3,3 +3,5 @@ fastapi
 uvicorn
 google-generativeai
 httpx
+google_auth_oauthlib
+pytz

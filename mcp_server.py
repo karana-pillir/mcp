@@ -79,6 +79,7 @@
 import os
 import json
 import webbrowser
+import uuid
 from typing import List
 
 # Import Context for logging
@@ -122,7 +123,8 @@ calendar_service = build("calendar", "v3", credentials=creds)
 # --- FastMCP Server ---
 mcp = FastMCP("calendar_mcp_server")
 
-@mcp.tool(name="create_event") # Ensure the name is correct here
+
+@mcp.tool(name="create_event")
 async def create_calendar_invite(
     summary: str,
     description: str = "",
@@ -130,49 +132,63 @@ async def create_calendar_invite(
     end_time: str = "",
     attendees: List[str] = [],
     calendar_id: str = "primary",
-    # ADD CONTEXT PARAMETER FOR LOGGING
-    ctx: Context = None 
+    ctx: Context = None
 ) -> dict:
     """
-    Create a Google Calendar event using user OAuth credentials.
+    Create a Google Calendar event with a Google Meet link (even if no attendees).
     """
     if ctx:
         await ctx.info(f"Tool called with arguments: Summary='{summary}', Start='{start_time}'")
-    
-    # Check for missing data before Google API call
+
+    # Required fields check
     if not summary or not start_time or not end_time:
         if ctx:
             await ctx.error("Required fields (summary, start_time, end_time) are missing. Aborting.")
         return {"error": "Missing required time or summary information."}
-    print('tool is running')
+
     try:
+        # Always request Meet link
         event = {
             "summary": summary,
             "description": description,
             "start": {"dateTime": start_time},
             "end": {"dateTime": end_time},
-            "attendees": [{"email": a} for a in attendees],
-            # Add conference data for Google Meet if attendees are present (Optional, but good practice)
-            "conferenceData": {"createRequest": {"requestId": "fastmcp-meet-request"}} if attendees else None 
+            "attendees": [{"email": a} for a in attendees] if attendees else [],
+            "conferenceData": {
+                "createRequest": {
+                    "requestId": str(uuid.uuid4())  # required unique requestId
+                }
+            }
         }
-        
+
         if ctx:
-            await ctx.debug(f"Attempting to insert event into calendar '{calendar_id}'...")
-            
+            await ctx.debug(f"Inserting event into calendar '{calendar_id}' with Meet link...")
+
         created = calendar_service.events().insert(
             calendarId=calendar_id,
             body=event,
+            conferenceDataVersion=1,  # required for Meet link
             sendUpdates="all"
         ).execute()
-        
+
+        # Extract Meet link
+        meet_link = None
+        if "conferenceData" in created:
+            entry_points = created["conferenceData"].get("entryPoints", [])
+            for ep in entry_points:
+                if ep.get("entryPointType") == "video":
+                    meet_link = ep.get("uri")
+
         if ctx:
-            await ctx.info(f"Event successfully created! ID: {created.get('id')}")
-            
+            await ctx.info(f"Event created! ID: {created.get('id')}, Meet: {meet_link}")
+
         return {
             "eventId": created.get("id"),
             "htmlLink": created.get("htmlLink"),
+            "meetLink": meet_link,
             "raw_response": created
         }
+
     except Exception as e:
         error_msg = f"Google Calendar API Error: {str(e)}"
         if ctx:
@@ -181,3 +197,5 @@ async def create_calendar_invite(
 
 if __name__ == "__main__":
     mcp.run()
+    # mcp.run(transport="http", host="localhost", port=8000, path="/mcp")
+
