@@ -1,6 +1,6 @@
-# MCP (My Control Panel)
+# MCP (Model Context Protocol)
 
-This repository contains the code for the My Control Panel (MCP) application.
+This repository contains the code for the Model Context Protocol (MCP) application.
 
 ## Setup
 

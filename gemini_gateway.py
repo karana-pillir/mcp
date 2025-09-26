@@ -285,6 +285,7 @@ INSTRUCTIONS:
 1. If the user provides a time, ASSUME that time is in the user's timezone, **{time_info['user_timezone_name']}**.
 2. You MUST convert the calculated start and end times from **{time_info['user_timezone_name']}** to **UTC/GMT** before populating the JSON.
 3. The final output time format for 'start_time' and 'end_time' MUST be a complete ISOString ending with 'Z' (e.g., '2025-09-27T15:00:00Z').
+4. you should ask the end time and particpants(attendees)
 
 You must respond ONLY with JSON. Use the following format:
 
@@ -325,9 +326,9 @@ User message: {user_input}
                 
             except json.JSONDecodeError as e:
                 # If decoding fails, print the raw text and error details for debugging
-                print("Gemini: [JSON Clean & Decode Failed. Raw Response Below]")
-                print(response.text)
-                print(f"Error Details: {e}")
+                #print("Gemini: [JSON Clean & Decode Failed. Raw Response Below]")
+                #print(response.text)
+                #print(f"Error Details: {e}")
                 continue
 
             # --- TOOL PARSING LOGIC ---
@@ -360,7 +361,22 @@ User message: {user_input}
                     print(f"🤖 **GATEWAY CALLING TOOL:** {intent} with args: {args}") 
                     
                     result = await client.call_tool(intent, args)
-                    print(f"✅ **TOOL RESULT:** {result.data}")
+                    #print(f"✅ **TOOL RESULT:** {result.data}")
+                    tool_result = result.data
+                    #print(f"✅ Tool result: {tool_result}")
+
+                    # --- Send tool result back to Gemini for a text-based reply ---
+                    feedback_prompt = f"""
+The user requested a tool call: {intent}.
+The arguments were: {json.dumps(args)}
+The tool result was: {json.dumps(tool_result)}
+
+Please generate a natural language response to the user based on this result.
+"""
+                    feedback_resp = chat.send_message(feedback_prompt)
+                    print("\n---")
+                    print("Gemini:", feedback_resp.text)
+                    print("---\n")
                 except Exception as e:
                     print(f"❌ **Error executing tool {intent} (Client Side):** {e}")
             else:
@@ -381,3 +397,4 @@ if __name__ == "__main__":
         sys.exit(1)
         
     asyncio.run(run_client(sys.argv[1]))
+
