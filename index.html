@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>MCP Client with PyScript</title>
+    <link rel="stylesheet" href="https://pyscript.net/releases/2024.4.2/core.css" />
+    <script type="module" src="https://pyscript.net/releases/2024.4.2/core.js"></script>
+    <py-config>
+        packages = ["fastmcp"]
+    </py-config>
+
+</head>
+<body>
+    <h1>Add Two Numbers</h1>
+    <form id="prompt-form" method="post">
+        <input type="text" id="prompt_input" placeholder="Enter your prompt (e.g., add 5 and 3)" required>
+        <button type="submit">Send Prompt</button>
+    </form>
+    <p id="result"></p>
+
+    <py-script>
+        from fastmcp import Client, FastMCP
+        import asyncio
+print('hi')
+MCP_SERVER_URL = "http://localhost:8000"
+
+async def main():
+    try:
+        # Create a client instance, specifying the server URL
+        print("hi")
+        client_script = Client("../mcp_server.py") 
+        async with client:
+            # Ping the server to check connectivity
+            await client.ping()
+            print("Server ping successful!")
+
+            # List available tools on the server
+            tools = await client.list_tools()
+            print(f"Available tools: {tools}")
+
+            # Example: Call a specific tool (replace 'example_tool' and params)
+            # if 'example_tool' in tools:
+            #     result = await client.call_tool("example_tool", {"param": "value"})
+            #     print(f"Tool 'example_tool' result: {result}")
+
+    except Exception as e:
+        print(f"An error occurred: {e}")
+
+        asyncio.run(main())
+        <!-- from js import document, fetch
+        import asyncio
+        import json # Import json module
+        from pyscript import when # Import the 'when' decorator
+
+        # Define a PyScript-compatible MCPClient
+        class MCPClient:
+            def __init__(self, base_url):
+                self.base_url = base_url
+
+            async def list_tools(self):
+                response = await fetch(f"{self.base_url}/mcp/listTools", {
+                    'method': 'POST', # Changed back to POST method
+                    'headers': {'Content-Type': 'application/json'},
+                    'body': json.dumps({"jsonrpc": "2.0", "method": "listTools", "id": 1})
+                })
+                tools_data = await response.json()
+                return tools_data
+
+            async def call_tool(self, tool_name, **kwargs):
+                response = await fetch(f"{self.base_url}/mcp/{tool_name}", {
+                    'method': 'POST',
+                    'headers': {'Content-Type': 'application/json'},
+                    'body': json.dumps(kwargs)
+                })
+                result_data = await response.json()
+                return result_data
+
+        mcp_client = MCPClient("http://localhost:8000") # Initialize PyScript MCP Client
+        chat_history = [] # Initialize chat history
+
+        @when("submit", selector="#prompt-form")
+        async def send_prompt(event):
+            print("send_prompt function called!") # Added for debugging
+            prompt_input = document.getElementById('prompt_input').value
+            
+            available_tool_schemas = await mcp_client.list_tools() # Get tools from local MCP server
+
+            global chat_history # Declare chat_history as global to modify it
+
+            payload = {
+                "prompt": prompt_input,
+                "tool_schemas": available_tool_schemas,
+                "chat_history": chat_history # Send current chat history
+            }
+            
+            response = await fetch('http://localhost:8001/gemini_chat', {
+                'method': 'POST',
+                'headers': {'Content-Type': 'application/json'},
+                'body': json.dumps(payload)
+            })
+            result = await response.json()
+
+            # Update chat history with Gemini's response
+            chat_history = result.get("chat_history", [])
+
+            if "tool_call" in result:
+                tool_call = result["tool_call"]
+                print(f"Gemini wants to call tool: {tool_call['name']} with args {tool_call['args']}")
+                try:
+                    tool_result = await mcp_client.call_tool(tool_call['name'], **tool_call['args'])
+                    print(f"Tool execution result: {tool_result}")
+
+                    # Send tool result back to Gemini Gateway
+                    tool_result_payload = {
+                        "tool_call": tool_call,
+                        "tool_result": tool_result,
+                        "chat_history": chat_history # Send updated chat history
+                    }
+                    response_after_tool = await fetch('http://localhost:8001/submit_tool_result', {
+                        'method': 'POST',
+                        'headers': {'Content-Type': 'application/json'},
+                        'body': json.dumps(tool_result_payload)
+                    })
+                    final_result = await response_after_tool.json()
+                    document.getElementById('result').innerText = f"Result: {final_result['result']}"
+                    chat_history = final_result.get("chat_history", []) # Update history again
+                except Exception as e:
+                    document.getElementById('result').innerText = f"Error executing tool: {e}"
+            else:
+                document.getElementById('result').innerText = f"Result: {result['result']}"
+
+            return False # Prevent default form submission -->
+
+    </py-script>
+</body>
+</html>
