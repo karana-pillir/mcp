@@ -122,21 +122,25 @@ calendar_service = build("calendar", "v3", credentials=creds)
 
 # --- FastMCP Server ---
 mcp = FastMCP("calendar_mcp_server")
-
+# always ask the user **all the arguments**
 
 @mcp.tool(name="create_event")
 async def create_calendar_invite(
     summary: str,
+    start_time: str,
+    end_time: str,
     description: str = "",
-    start_time: str = "",
-    end_time: str = "",
     attendees: List[str] = [],
     calendar_id: str = "primary",
     ctx: Context = None
 ) -> dict:
-    """
-    Create a Google Calendar event with a Google Meet link (even if no attendees).
-    """
+    """Create a Google Calendar event with a Google Meet link (even if no attendees). 
+    Args():
+        summary: The **title** of the calendar event
+        start_time: The **start time** of the event
+        end_time: The **end time** of the event
+        description(str): Detailed notes or description for the event
+        attendees(List[str]): A list of email addresses of people to invite"""
     if ctx:
         await ctx.info(f"Tool called with arguments: Summary='{summary}', Start='{start_time}'")
 
@@ -196,6 +200,6 @@ async def create_calendar_invite(
         return {"error": error_msg}
 
 if __name__ == "__main__":
-    mcp.run()
-    # mcp.run(transport="http", host="localhost", port=8000, path="/mcp")
+    # mcp.run()
+     mcp.run(transport="http", host="localhost", port=8000, path="/mcp")
 

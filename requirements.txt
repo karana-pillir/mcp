@@ -5,3 +5,5 @@ google-generativeai
 httpx
 google_auth_oauthlib
 pytz
+pyautogui
+pygetwindow
