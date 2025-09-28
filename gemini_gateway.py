@@ -99,18 +99,19 @@ async def run_client():
                 tool_description = getattr(t, 'description')
                 input_schema = getattr(t, 'inputSchema', {}).copy()
                 properties = input_schema.get('properties', {})
-                for prop_name, prop_data in properties.items():
-                    if 'default' in prop_data:
-                        default_value = prop_data['default']
-                        del prop_data['default']
-                    tool_declaration = {
-                    "function_declarations": [
-                        {
+                if properties:
+                    for prop_name, prop_data in properties.items():
+                        if 'default' in prop_data:
+                            default_value = prop_data['default']
+                            del prop_data['default']
+                tool_declaration = {
+                   "function_declarations": [
+                       {
                             "name": tool_name,
                             "description": tool_description,
                             # Pass the modified schema dictionary directly
                             "parameters": input_schema 
-                        }
+                       }
                     ]
                 }
                 gemini_tools_list.append(tool_declaration)
@@ -122,6 +123,7 @@ async def run_client():
         print(json.dumps(tool_descriptions, indent=4))
         static_instructions = """
     You are an AI assistant microsoft paint to draw shapes and return multiple function calls in a single response if the user gives multiple instructions.
+    should only close paint after a shape is drawn, if it there is multiple instruction close paint after completing those.
     FORMATTING RULES:
     -All final output time format for 'start_time' and 'end_time' MUST be a complete ISOString ending with 'Z' (e.g., '2025-09-27T15:00:00Z').
     -Always use the following format for intent and response if no clear intent then intent is none: 
@@ -158,7 +160,8 @@ User message: {user_input}
             for part in response_parts:
                 if part.function_call:
                     function_calls.append(part.function_call)
-            tool_response=[]     
+            tool_response=[]  
+            print(function_calls)   
             if function_calls:
                 for function_call in function_calls:
                     function_name = function_call.name
@@ -169,7 +172,8 @@ User message: {user_input}
                         result = await client.call_tool(function_name, arguments)
                         tool_result = result.data
                         print(tool_result)
-                        # tool_response.append({tool_name:function_name,result:tool_result})
+                        if function_name != "close_paint":
+                            tool_response.append({"tool_name":function_name,"result":tool_result})
                     except Exception as e:
                         print(f"❌ **Error executing tool {function_name} (Client Side):** {e}")
                 print(tool_response)  

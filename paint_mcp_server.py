@@ -52,14 +52,10 @@ def draw_shape_in_paint(draw_func):
     time.sleep(0.2)
     draw_func()
     time.sleep(0.2)
-    screenshot = pyautogui.screenshot()
-    now = time.localtime()
-    screenshot_path = f"paint_window_screenshot_{now.tm_mday:02d}_{now.tm_mon:02d}_{now.tm_year}_{now.tm_hour:02d}_{now.tm_min:02d}.png"
-    screenshot.save(rf"C:\mcp images\{screenshot_path}",format="PNG")
-    time.sleep(0.2)
-    os.system('taskkill /f /im mspaint.exe')
+    
 @mcp.tool(name="draw_square")
 async def draw_square(side_length: float, ctx: Context = None) -> Dict:
+    """Draw a square in MS Paint with the given side length."""
     def draw():
         start_x, start_y = 400, 400
         pyautogui.moveTo(start_x, start_y)
@@ -69,6 +65,8 @@ async def draw_square(side_length: float, ctx: Context = None) -> Dict:
         pyautogui.dragRel(-side_length, 0, duration=0.1)
         pyautogui.dragRel(0, -side_length, duration=0.1)
         pyautogui.mouseUp()
+        time.sleep(0.2)
+        pyautogui.hotkey('alt','b')
         # pyautogui.click(x=500, y=300)
     draw_shape_in_paint(draw)
     area = side_length ** 2
@@ -79,6 +77,8 @@ async def draw_square(side_length: float, ctx: Context = None) -> Dict:
 
 @mcp.tool(name="draw_rectangle")
 async def draw_rectangle(width: float, height: float, ctx: Context = None) -> Dict:
+    """Draw a rectangle in MS paint with the given width and height."""
+
     def draw():
         start_x, start_y = 400, 400
         pyautogui.moveTo(start_x, start_y)
@@ -88,6 +88,8 @@ async def draw_rectangle(width: float, height: float, ctx: Context = None) -> Di
         pyautogui.dragRel(-width, 0, duration=0.2)
         pyautogui.dragRel(0, -height, duration=0.2)
         pyautogui.mouseUp()
+        time.sleep(0.2)
+        pyautogui.hotkey('alt','b')
     draw_shape_in_paint(draw)
     area = width * height
     perimeter = 2 * (width + height)
@@ -95,8 +97,22 @@ async def draw_rectangle(width: float, height: float, ctx: Context = None) -> Di
         await ctx.info(f"Drew rectangle in Paint with width {width} and height {height}")
     return {"shape": "rectangle", "width": width, "height": height}
 
+@mcp.tool(name='close_paint')
+async def close_paint(ctx:Context=None)->Dict:
+    """Close MS paint and save screenshot of the drawing."""
+    screenshot = pyautogui.screenshot()
+    now = time.localtime()
+    screenshot_path = f"paint_window_screenshot_{now.tm_mday:02d}_{now.tm_mon:02d}_{now.tm_year}_{now.tm_hour:02d}_{now.tm_min:02d}.png"
+    screenshot.save(rf"C:\mcp images\{screenshot_path}",format="PNG")
+    time.sleep(0.2)
+    os.system('taskkill /f /im mspaint.exe')
+    if ctx:
+        await ctx.info(f"Closed MS Paint and saved after drawing all the tool shapes.")
+    return {"status":"paint closed successfully"}
+
 @mcp.tool(name="draw_circle")
 async def draw_circle(radius: float, ctx: Context = None) -> Dict:
+    """Draw a circle in Ms paint with given radius."""
     def draw():
         try:
             shapes_positions=get_shape_coordinates()
@@ -107,6 +123,8 @@ async def draw_circle(radius: float, ctx: Context = None) -> Dict:
             pyautogui.mouseDown()
             pyautogui.dragRel(radius,radius,duration=0.2)
             pyautogui.mouseUp()
+            time.sleep(0.2)
+            pyautogui.hotkey('alt','b')
         except Exception as e:
             print("Error:",e)    
     draw_shape_in_paint(draw)
@@ -114,7 +132,7 @@ async def draw_circle(radius: float, ctx: Context = None) -> Dict:
     perimeter = 2 * math.pi * radius
     if ctx:
         await ctx.info(f"Drew circle in Paint with radius {radius}")
-    return {"shape": "circle", "radius": radius}
+    return {"shape": "circle", "radius": radius,}
 
 if __name__ == "__main__":
     mcp.run(transport="http", host="localhost", port=8000, path="/mcp")
