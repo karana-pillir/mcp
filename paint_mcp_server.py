@@ -29,7 +29,10 @@ def open_mspaint():
             break
     if not paint_running:
         subprocess.Popen(["mspaint"])
-        time.sleep(2)
+        time.sleep(3)
+        global shapes_positions
+        shapes_positions=get_shape_coordinates()
+        print(shapes_positions)
     paint_windows = gw.getWindowsWithTitle('Paint')
     if paint_windows:
         paint_win = paint_windows[0]
@@ -47,17 +50,37 @@ def open_mspaint():
                         break
                     pyautogui.press('tab') 
                 time.sleep(0.2)
-def draw_shape_in_paint(draw_func):
+def color_shape(color:str,x,y):
+    time.sleep(1)
+    pyautogui.press('alt')
+    pyautogui.press('e')
+    pyautogui.press('c')
+    time.sleep(1)
+    pyautogui.press('tab',presses=4,interval=0.2)
+    pyautogui.hotkey('ctrl','a')
+    pyautogui.write(color,interval=0.2)
+    pyautogui.press('enter')
+    time.sleep(0.2)
+    pyautogui.press('alt')
+    pyautogui.press('t')
+    pyautogui.press('f')
+    time.sleep(0.2)
+    pyautogui.click(x,y)
+
+def draw_shape_in_paint(draw_func,color):
     open_mspaint()
     time.sleep(0.2)
-    draw_func()
+    positions=draw_func()
+    print(positions)
+    print(positions['left'],positions['top'])
+    color_shape(color,positions['left'],positions['top'])
     time.sleep(0.2)
     
 @mcp.tool(name="draw_square")
-async def draw_square(side_length: float, ctx: Context = None) -> Dict:
-    """Draw a square in MS Paint with the given side length."""
+async def draw_square(side_length: float,color:str = "#ED1C24", ctx: Context = None) -> Dict:
+    """Draw a square in MS Paint with the given side length and color it."""
     def draw():
-        start_x, start_y = 400, 400
+        start_x, start_y = 100, 300
         pyautogui.moveTo(start_x, start_y)
         pyautogui.mouseDown()
         pyautogui.dragRel(side_length, 0, duration=0.1)
@@ -67,8 +90,9 @@ async def draw_square(side_length: float, ctx: Context = None) -> Dict:
         pyautogui.mouseUp()
         time.sleep(0.2)
         pyautogui.hotkey('alt','b')
+        return {"left":start_x + (side_length/2),"top":start_y+(side_length/2),"width":side_length,"height":side_length}
         # pyautogui.click(x=500, y=300)
-    draw_shape_in_paint(draw)
+    draw_shape_in_paint(draw,color)
     area = side_length ** 2
     perimeter = 4 * side_length
     if ctx:
@@ -76,8 +100,8 @@ async def draw_square(side_length: float, ctx: Context = None) -> Dict:
     return {"shape": "square", "side_length": side_length}
 
 @mcp.tool(name="draw_rectangle")
-async def draw_rectangle(width: float, height: float, ctx: Context = None) -> Dict:
-    """Draw a rectangle in MS paint with the given width and height."""
+async def draw_rectangle(width: float, height: float,color:str = "#ED1C24", ctx: Context = None) -> Dict:
+    """Draw a rectangle in MS paint with the given width and height then color it."""
 
     def draw():
         start_x, start_y = 400, 400
@@ -90,12 +114,41 @@ async def draw_rectangle(width: float, height: float, ctx: Context = None) -> Di
         pyautogui.mouseUp()
         time.sleep(0.2)
         pyautogui.hotkey('alt','b')
-    draw_shape_in_paint(draw)
+        return {"left":start_x + (width/2),"top":start_y+(height/2),"width":width,"height":height}
+    draw_shape_in_paint(draw,color)
     area = width * height
     perimeter = 2 * (width + height)
     if ctx:
         await ctx.info(f"Drew rectangle in Paint with width {width} and height {height}")
     return {"shape": "rectangle", "width": width, "height": height}
+
+@mcp.tool(name="draw_triangle")
+async def draw_triangle(width: float, height: float,color:str = "#ED1C24", ctx: Context = None) -> Dict:
+    """Draw a triangle in Ms paint with the given width and height then color it."""
+    def draw():
+        try:
+            print(shapes_positions)
+            x,y=pyautogui.locateCenterOnScreen("triangle.png",confidence=0.8,region=(shapes_positions.left,shapes_positions.top,shapes_positions.width,shapes_positions.height))
+            print(x,y)
+            pyautogui.click(x,y)
+            start_x, start_y = 400, 300
+            pyautogui.moveTo(start_x,start_y)
+            pyautogui.mouseDown()
+            if height==width:
+                pyautogui.dragRel(height,height,duration=0.2)
+            else:    
+                pyautogui.dragRel(height,height,duration=0.2)
+                pyautogui.dragRel(width,0,duration=0.2)
+            pyautogui.mouseUp()
+            time.sleep(0.2)
+            pyautogui.hotkey('alt','b')
+            return {"left":start_x + (width/2),"top":start_y+(height/2),"width":width,"height":height}
+        except Exception as e:
+            print("Error:",e)
+    draw_shape_in_paint(draw,color)           
+    if ctx:
+        await ctx.info(f"Drew triangle in Paint with width {width} and height {height}")
+    return {"shape": "triangle", "width": width, "height": height}
 
 @mcp.tool(name='close_paint')
 async def close_paint(ctx:Context=None)->Dict:
@@ -111,28 +164,28 @@ async def close_paint(ctx:Context=None)->Dict:
     return {"status":"paint closed successfully"}
 
 @mcp.tool(name="draw_circle")
-async def draw_circle(radius: float, ctx: Context = None) -> Dict:
-    """Draw a circle in Ms paint with given radius."""
+async def draw_circle(radius: float,color:str = "#ED1C24", ctx: Context = None) -> Dict:
+    """Draw a circle in Ms paint with given radius and color it"""
     def draw():
         try:
-            shapes_positions=get_shape_coordinates()
             print(shapes_positions)
             x,y=pyautogui.locateCenterOnScreen("circle.png",confidence=0.8,region=(shapes_positions.left,shapes_positions.top,shapes_positions.width,shapes_positions.height))
             pyautogui.click(x,y)
-            pyautogui.moveTo(400,300)
+            start_x, start_y = 400, 300
+            pyautogui.moveTo(start_x,start_y)
             pyautogui.mouseDown()
             pyautogui.dragRel(radius,radius,duration=0.2)
             pyautogui.mouseUp()
             time.sleep(0.2)
             pyautogui.hotkey('alt','b')
+            return {"left":start_x + (radius/2),"top":start_y+(radius/2),"width":radius,"height":radius}
         except Exception as e:
             print("Error:",e)    
-    draw_shape_in_paint(draw)
-    area = math.pi * radius ** 2
-    perimeter = 2 * math.pi * radius
+    draw_shape_in_paint(draw,color)
     if ctx:
         await ctx.info(f"Drew circle in Paint with radius {radius}")
-    return {"shape": "circle", "radius": radius,}
+    return {"shape": "circle", "radius": radius}
+
 
 if __name__ == "__main__":
     mcp.run(transport="http", host="localhost", port=8000, path="/mcp")

@@ -121,11 +121,12 @@ async def run_client():
         tool_descriptions = transform_mcp_tools_to_gemini_dict(tools)
         print("✅ Successfully connected. Available tools:", [t.name for t in tools])
         print(json.dumps(tool_descriptions, indent=4))
+        #-All final output time format for 'start_time' and 'end_time' MUST be a complete ISOString ending with 'Z' (e.g., '2025-09-27T15:00:00Z').
         static_instructions = """
-    You are an AI assistant microsoft paint to draw shapes and return multiple function calls in a single response if the user gives multiple instructions.
-    should only close paint after a shape is drawn, if it there is multiple instruction close paint after completing those.
+    -You are an AI assistant microsoft paint to draw shapes and return multiple function calls in a single response if the user gives multiple instructions.
+    -you should only **close paint after a shape is drawn**, if it there is **multiple instruction close paint after completing those**.
     FORMATTING RULES:
-    -All final output time format for 'start_time' and 'end_time' MUST be a complete ISOString ending with 'Z' (e.g., '2025-09-27T15:00:00Z').
+    - The user mentioned color should be converted to hex code if not already in hex.
     -Always use the following format for intent and response if no clear intent then intent is none: 
        { "intent": "[tool name]", "response": "[clarifying question]" }"""
         model = genai.GenerativeModel(
@@ -140,13 +141,10 @@ async def run_client():
             user_input = input("You: ").strip()
             if user_input.lower() in ("exit", "quit"):
                 break
-
-            dynamic_prompt = f"""
-[TIMEZONE CONVERSION RULE]
-- Today's Date (in user's timezone, {time_info['user_timezone_name']}): {time_info['current_date']}
-- You MUST convert the calculated start and end times from **user timezone** to **UTC/GMT** before calling a tool.
-User message: {user_input}
-"""
+#             [TIMEZONE CONVERSION RULE]
+# - Today's Date (in user's timezone, {time_info['user_timezone_name']}): {time_info['current_date']}
+# - You MUST convert the calculated start and end times from **user timezone** to **UTC/GMT** before calling a tool.
+            dynamic_prompt = f"""User message: {user_input}"""
             tool_config = {
     "function_calling_config": {
         "mode": "ANY"   # or "ANY" or "NONE"
@@ -160,8 +158,7 @@ User message: {user_input}
             for part in response_parts:
                 if part.function_call:
                     function_calls.append(part.function_call)
-            tool_response=[]  
-            print(function_calls)   
+            tool_response=[]     
             if function_calls:
                 for function_call in function_calls:
                     function_name = function_call.name
@@ -182,10 +179,13 @@ The user requested a tool call and result is {tool_response}, Please generate a 
                 feedback_resp = chat.send_message(feedback_prompt)
                 print("\n---")
                 print("Gemini:", feedback_resp.text)
-                print("---\n")        
+                print("---\n")
+                if function_name == 'close_paint':
+                    chat.history=[]
             else:
                 json_output = json.loads(response.text)
                 print("Gemini:",json_output.get("response"))
+                print(chat.history)
                 continue
             
 
