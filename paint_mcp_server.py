@@ -32,7 +32,8 @@ def open_mspaint():
         time.sleep(3)
         global shapes_positions
         shapes_positions=get_shape_coordinates()
-        print(shapes_positions)
+        pyautogui.hotkey('ctrl','1')
+        return True
     paint_windows = gw.getWindowsWithTitle('Paint')
     if paint_windows:
         paint_win = paint_windows[0]
@@ -51,6 +52,8 @@ def open_mspaint():
                     pyautogui.press('tab') 
                 time.sleep(0.2)
 def color_shape(color:str,x,y):
+    pyautogui.press('alt')
+    pyautogui.press('2')
     time.sleep(1)
     pyautogui.press('alt')
     pyautogui.press('e')
@@ -65,22 +68,26 @@ def color_shape(color:str,x,y):
     pyautogui.press('t')
     pyautogui.press('f')
     time.sleep(0.2)
-    pyautogui.click(x,y)
+    pyautogui.click(x,y,button='right')
 
 def draw_shape_in_paint(draw_func,color):
     open_mspaint()
     time.sleep(0.2)
+    pyautogui.hotkey('alt','b')
+    time.sleep(0.4)
+    pyautogui.press('alt')
+    pyautogui.press('1')
+    time.sleep(0.2)
     positions=draw_func()
-    print(positions)
-    print(positions['left'],positions['top'])
+    # print(positions)
+    # print(positions['left'],positions['top'])
     color_shape(color,positions['left'],positions['top'])
     time.sleep(0.2)
     
 @mcp.tool(name="draw_square")
-async def draw_square(side_length: float,color:str = "#ED1C24", ctx: Context = None) -> Dict:
+async def draw_square(side_length: float,start_x:int = 100,start_y:int = 300,color:str = "#ED1C24", ctx: Context = None) -> Dict:
     """Draw a square in MS Paint with the given side length and color it."""
     def draw():
-        start_x, start_y = 100, 300
         pyautogui.moveTo(start_x, start_y)
         pyautogui.mouseDown()
         pyautogui.dragRel(side_length, 0, duration=0.1)
@@ -100,11 +107,10 @@ async def draw_square(side_length: float,color:str = "#ED1C24", ctx: Context = N
     return {"shape": "square", "side_length": side_length}
 
 @mcp.tool(name="draw_rectangle")
-async def draw_rectangle(width: float, height: float,color:str = "#ED1C24", ctx: Context = None) -> Dict:
+async def draw_rectangle(width: float, height: float,start_x:int = 100,start_y:int = 300,color:str = "#ED1C24", ctx: Context = None) -> Dict:
     """Draw a rectangle in MS paint with the given width and height then color it."""
 
     def draw():
-        start_x, start_y = 400, 400
         pyautogui.moveTo(start_x, start_y)
         pyautogui.mouseDown()
         pyautogui.dragRel(width, 0, duration=0.2)
@@ -123,7 +129,7 @@ async def draw_rectangle(width: float, height: float,color:str = "#ED1C24", ctx:
     return {"shape": "rectangle", "width": width, "height": height}
 
 @mcp.tool(name="draw_triangle")
-async def draw_triangle(width: float, height: float,color:str = "#ED1C24", ctx: Context = None) -> Dict:
+async def draw_triangle(width: float, height: float,start_x:int = 100,start_y:int = 300,color:str = "#ED1C24", ctx: Context = None) -> Dict:
     """Draw a triangle in Ms paint with the given width and height then color it."""
     def draw():
         try:
@@ -131,13 +137,12 @@ async def draw_triangle(width: float, height: float,color:str = "#ED1C24", ctx: 
             x,y=pyautogui.locateCenterOnScreen("triangle.png",confidence=0.8,region=(shapes_positions.left,shapes_positions.top,shapes_positions.width,shapes_positions.height))
             print(x,y)
             pyautogui.click(x,y)
-            start_x, start_y = 400, 300
             pyautogui.moveTo(start_x,start_y)
             pyautogui.mouseDown()
             if height==width:
                 pyautogui.dragRel(height,height,duration=0.2)
             else:    
-                pyautogui.dragRel(height,height,duration=0.2)
+                pyautogui.dragRel(1,height,duration=0.2)
                 pyautogui.dragRel(width,0,duration=0.2)
             pyautogui.mouseUp()
             time.sleep(0.2)
@@ -164,14 +169,13 @@ async def close_paint(ctx:Context=None)->Dict:
     return {"status":"paint closed successfully"}
 
 @mcp.tool(name="draw_circle")
-async def draw_circle(radius: float,color:str = "#ED1C24", ctx: Context = None) -> Dict:
+async def draw_circle(radius: float,start_x:int = 100,start_y:int = 300,color:str = "#ED1C24", ctx: Context = None) -> Dict:
     """Draw a circle in Ms paint with given radius and color it"""
     def draw():
         try:
             print(shapes_positions)
             x,y=pyautogui.locateCenterOnScreen("circle.png",confidence=0.8,region=(shapes_positions.left,shapes_positions.top,shapes_positions.width,shapes_positions.height))
             pyautogui.click(x,y)
-            start_x, start_y = 400, 300
             pyautogui.moveTo(start_x,start_y)
             pyautogui.mouseDown()
             pyautogui.dragRel(radius,radius,duration=0.2)

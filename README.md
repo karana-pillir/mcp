@@ -35,56 +35,59 @@ To obtain and configure your `service_account.json` file:
 
 ## Components
 
-### 1. MCP Client (`gemini_gateway.py`)
-The MCP client acts as a gateway between a user and the MCP server, leveraging Google Gemini for natural language understanding and tool invocation. It:
-- Connects to the MCP server using a subprocess and communicates via standard I/O.
-- Uses Google Gemini (Generative AI) to interpret user input and generate structured JSON commands for email and calendar operations.
-- Dynamically injects current time and timezone context into prompts.
-- Handles tool schemas and required fields, prompting the user for missing information.
-- Calls server tools (like `create_event`) and relays results back to the user in natural language.
+
+
+### MCP Client (`gemini_gateway.py`)
+The MCP client is a smart gateway that connects to the Paint MCP server (`paint_mcp_server.py`). It leverages Google Gemini for natural language understanding and can:
+- Connect to the Paint MCP server via HTTP (default: `http://localhost:8000/mcp`).
+- Dynamically discover all available tools (functions) from the Paint server.
+- Interpret user input and generate structured tool calls for drawing and coloring shapes in Paint.
+- Support multiple tool calls in a single user message (e.g., "Draw a square and a rectangle" will trigger both tools).
+- Handle tool schemas, required fields, and prompt for missing information.
+- Relay results (including images as data URIs) and natural language responses back to the user.
 
 **Run the client:**
 ```bash
-python gemini_gateway.py mcp_server.py
+python gemini_gateway.py
 ```
 You can interact with the assistant in the terminal. Type `exit` or `quit` to stop.
 
-### 2. MCP Server (`mcp_server.py`)
-The MCP server exposes tools for Google Calendar (and potentially Gmail) via the FastMCP protocol. It:
-- Handles authentication with Google APIs using OAuth2 (requires `service_account.json` and `token.json`).
-- Implements tools such as `create_event` for creating Google Calendar events with Google Meet links.
-- Validates required fields and provides detailed error messages.
-- Can be extended with additional tools for more operations.
+### MCP Server for Microsoft Paint (`paint_mcp_server.py`)
+This server exposes tools for automating Microsoft Paint, allowing you to draw and color shapes programmatically. It:
+- Provides tools such as `draw_square`, `draw_rectangle`, `draw_circle`, and `draw_triangle` to draw and color shapes in Paint.
+- Supports specifying position, size, and color for each shape (with non-overlapping logic for multiple shapes).
+- Can return a screenshot of the Paint window after drawing.
+- Includes a `close_paint` tool to close Paint and save the final drawing.
 
-**Run the server (standalone):**
+**Run the Paint server:**
 ```bash
-python mcp_server.py
+python paint_mcp_server.py
 ```
-Or, it will be started automatically by the client script.
+
+
+
 
 ## Architecture Overview
 
 ```
-User <-> Gemini Gateway (Client) <-> MCP Server <-> Google APIs
+User <-> Gemini Gateway (Client) <-> [MCP Servers: Paint, ...] <-> External APIs/Apps
 ```
 - The client translates user intent into structured tool calls.
-- The server executes those tool calls using Google APIs and returns results.
+- The client can call multiple tools (even from different servers) in a single user message.
+- Each server executes its tool calls and returns results (including images for Paint).
+
 
 ## Example Usage
 
 1. Start the client:
     ```bash
-    python gemini_gateway.py mcp_server.py
+    python gemini_gateway.py
     ```
-2. Example conversation:
-    - **You:** "Schedule a meeting with alice@example.com tomorrow at 3pm."
-    - **Assistant:** (Asks for missing details, then creates the event and provides a Meet link.)
+2. Example conversation (Paint):
+    - **You:** "Draw a red square of size 100 and a blue rectangle of width 200 and height 150. or Draw a house.red roof,light grey building,skyblue windows,a medium sized skyblue window at center of roof and a light brown door with small grey knob. draw at center of canvas"
+    - **Assistant:** (Draws both shapes in Paint, returns a screenshot as a data URI, and describes the result.)
 
 ## Requirements
 
 - Python 3.8+
-- Google Cloud service account credentials (`service_account.json`)
 - Required Python packages (see `requirements.txt`)
-
-## Security Note
-Do **not** commit your `service_account.json` or `token.json` to version control.

@@ -123,9 +123,11 @@ async def run_client():
         print(json.dumps(tool_descriptions, indent=4))
         #-All final output time format for 'start_time' and 'end_time' MUST be a complete ISOString ending with 'Z' (e.g., '2025-09-27T15:00:00Z').
         static_instructions = """
-    -You are an AI assistant microsoft paint to draw shapes and return multiple function calls in a single response if the user gives multiple instructions.
-    -you should only **close paint after a shape is drawn**, if it there is **multiple instruction close paint after completing those**.
-    FORMATTING RULES:
+    -You are an AI Assistant specializing in drawing shapes using a Microsoft Paint.
+    -If the user provides multiple drawing instructions, you must execute multiple function calls in a single response, The close_paint function must be called only once at the very end of your response.
+    -if you are drawing more than one make sure to not overlap the shapes. you can modify the start_x and start_y coordinates to avoid overlapping.
+    -**start_x > 100** and **start_y > 300**,canvas width is 1924 and height is 955 do not exit that.
+    FORMAT INTRUCTIONS:
     - The user mentioned color should be converted to hex code if not already in hex.
     -Always use the following format for intent and response if no clear intent then intent is none: 
        { "intent": "[tool name]", "response": "[clarifying question]" }"""
@@ -158,7 +160,8 @@ async def run_client():
             for part in response_parts:
                 if part.function_call:
                     function_calls.append(part.function_call)
-            tool_response=[]     
+            tool_response=[] 
+            print(function_calls)    
             if function_calls:
                 for function_call in function_calls:
                     function_name = function_call.name
