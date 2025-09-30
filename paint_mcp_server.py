@@ -192,4 +192,4 @@ async def draw_circle(radius: float,start_x:int = 100,start_y:int = 300,color:st
 
 
 if __name__ == "__main__":
-    mcp.run(transport="http", host="localhost", port=8000, path="/mcp")
+    mcp.run(transport="streamable-http", host="localhost", port=8000, path="/mcp")

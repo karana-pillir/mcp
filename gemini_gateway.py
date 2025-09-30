@@ -120,7 +120,6 @@ async def run_client():
 
         tool_descriptions = transform_mcp_tools_to_gemini_dict(tools)
         print("✅ Successfully connected. Available tools:", [t.name for t in tools])
-        print(json.dumps(tool_descriptions, indent=4))
         #-All final output time format for 'start_time' and 'end_time' MUST be a complete ISOString ending with 'Z' (e.g., '2025-09-27T15:00:00Z').
         static_instructions = """
     -You are an AI Assistant specializing in drawing shapes using a Microsoft Paint.
@@ -128,9 +127,7 @@ async def run_client():
     -if you are drawing more than one make sure to not overlap the shapes. you can modify the start_x and start_y coordinates to avoid overlapping.
     -**start_x > 100** and **start_y > 300**,canvas width is 1924 and height is 955 do not exit that.
     FORMAT INTRUCTIONS:
-    - The user mentioned color should be converted to hex code if not already in hex.
-    -Always use the following format for intent and response if no clear intent then intent is none: 
-       { "intent": "[tool name]", "response": "[clarifying question]" }"""
+    - The user mentioned color should be converted to hex code if not already in hex."""
         model = genai.GenerativeModel(
             GEMINI_MODEL,
             system_instruction=static_instructions # Use the correct parameter
@@ -154,14 +151,12 @@ async def run_client():
 }
             response = chat.send_message(dynamic_prompt, tools=tool_descriptions)  
             function_call = None
-            print(response)
             response_parts = response.candidates[0].content.parts
             function_calls = []
             for part in response_parts:
                 if part.function_call:
                     function_calls.append(part.function_call)
-            tool_response=[] 
-            print(function_calls)    
+            tool_response=[]   
             if function_calls:
                 for function_call in function_calls:
                     function_name = function_call.name
